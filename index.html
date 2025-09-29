@@ -344,7 +344,7 @@
                     <div style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulse 2s infinite;"></div>
                     Ling.ai
                 </div>
-                <div style="font-size: 12px; opacity: 0.8; font-weight: normal;">Powered by Groq Llama 3 AI</div>
+                <div style="font-size: 12px; opacity: 0.8; font-weight: normal;">Powered by LingAi Chat</div>
             </div>
         </div>
 
@@ -376,7 +376,7 @@
             }
 
             async testConnection() {
-                console.log('Testing Groq AI connection...');
+                console.log('Testing LingAi Chat connection...');
                 
                 try {
                     const response = await fetch(this.groqUrl, {
@@ -393,8 +393,8 @@
                     });
 
                     if (response.ok) {
-                        console.log('Groq AI connected successfully!');
-                        this.updateStatus('Groq AI Connected!', 'Your chatbot is powered by real Llama 3 AI.', true);
+                        console.log('LingAi Chat connected successfully!');
+                        this.updateStatus('LingAi Chat Connected!', 'Your chatbot is powered by LingAi Chat', true);
                         this.aiWorking = true;
                         this.hidePreloader();
                     } else {
@@ -484,7 +484,7 @@
 
                 if (this.aiWorking) {
                     try {
-                        console.log('Calling Groq AI...');
+                        console.log('Calling LingAi Chat...');
                         
                         const messages = [
                             {
@@ -517,13 +517,13 @@
                                 content: aiMessage
                             });
                             
-                            console.log('Groq AI response received');
+                            console.log('LingAi Chat response received');
                             return aiMessage;
                         } else {
                             console.error('Groq API failed with status:', response.status);
                         }
                     } catch (error) {
-                        console.error('Groq AI error:', error);
+                        console.error('LingAi Chat error:', error);
                     }
                 }
 
