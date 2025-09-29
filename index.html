@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="./logo.jpg" type="image/x-icon">
+    <title>Ling.ai - PandaFun & LING-Launch Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 85vh;
+            max-height: 800px;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .preloader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .preloader-logo {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .preloader-text {
+            font-size: 28px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .preloader-subtext {
+            font-size: 16px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 30px;
+        }
+
+        .loader-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .chat-container {
+                height: 95vh;
+                max-height: none;
+                border-radius: 15px;
+            }
+            
+            .preloader-logo {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .preloader-text {
+                font-size: 20px;
+            }
+            
+            .logo {
+                width: 60px !important;
+                height: 60px !important;
+            }
+            
+            .chat-header {
+                padding: 15px !important;
+                font-size: 16px !important;
+            }
+            
+            .api-setup {
+                margin: 15px !important;
+                padding: 12px !important;
+                font-size: 13px !important;
+            }
+            
+            .chat-messages {
+                padding: 15px !important;
+            }
+            
+            .message {
+                max-width: 85%;
+                font-size: 14px;
+            }
+            
+            .input-container {
+                padding: 15px !important;
+            }
+            
+            #messageInput {
+                font-size: 16px; /* Prevents zoom on iOS */
+            }
+        }
+
+        /* Tablet */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .chat-container {
+                max-width: 700px;
+                height: 88vh;
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255,255,255,0.3);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: #0f172a;
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background: #f8fafc;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px 18px 18px 4px;
+            white-space: pre-line;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        #messageInput:focus {
+            border-color: #0f172a;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+        }
+
+        #sendButton {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+        }
+
+        #sendButton:hover {
+            background: #1e293b;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
+        }
+
+        #sendButton:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .typing-indicator {
+            align-self: flex-start;
+            background: #f1f3f5;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(1) { animation-delay: 0s; }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.3;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .api-setup {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 10px;
+            border: 1px solid #bbf7d0;
+            font-size: 14px;
+        }
+
+        .api-setup strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Preloader -->
+    <div class="preloader" id="preloader">
+        <img src="logo.jpg" alt="Ling.ai Logo" class="preloader-logo" onerror="this.style.display='none'">
+        <div class="preloader-text">Ling.ai</div>
+        <div class="preloader-subtext">Initializing AI Assistant...</div>
+        <div class="loader-spinner"></div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <img src="logo.jpg" alt="Ling.ai Logo" class="logo" onerror="this.style.display='none'">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulse 2s infinite;"></div>
+                    Ling.ai
+                </div>
+                <div style="font-size: 12px; opacity: 0.8; font-weight: normal;">Powered by Groq Llama 3 AI</div>
+            </div>
+        </div>
+
+        <div class="api-setup" id="statusMessage">
+            <strong>Initializing Ling.ai...</strong>
+            Connecting to AI systems...
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                🐼 Hi! I'm Ling.ai, your PandaFun & LING-Launch assistant. Ask me about $LING tokenomics, contract address, staking rewards, or how to launch your own token! 🎋✨
+            </div>
+        </div>
+
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Type your message..." maxlength="500">
+            <button id="sendButton">Send</button>
+        </div>
+    </div>
+
+    <script>
+        class LingAIChatbot {
+            constructor() {
+                this.conversationHistory = [];
+                this.groqApiKey = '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';
+                this.groqUrl = 'https://api.groq.com/openai/v1/chat/completions';
+                this.setupEventListeners();
+                this.testConnection();
+            }
+
+            async testConnection() {
+                console.log('Testing Groq AI connection...');
+                
+                try {
+                    const response = await fetch(this.groqUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${this.groqApiKey}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            model: 'llama-3.1-8b-instant',
+                            messages: [{role: 'user', content: 'Hi'}],
+                            max_tokens: 10
+                        })
+                    });
+
+                    if (response.ok) {
+                        console.log('Groq AI connected successfully!');
+                        this.updateStatus('Groq AI Connected!', 'Your chatbot is powered by real Llama 3 AI.', true);
+                        this.aiWorking = true;
+                        this.hidePreloader();
+                    } else {
+                        const error = await response.text();
+                        console.error('Groq API error:', error);
+                        this.updateStatus('API Error', 'Using intelligent fallback mode.', false);
+                        this.aiWorking = false;
+                        this.hidePreloader();
+                    }
+                } catch (error) {
+                    console.error('Connection error:', error);
+                    this.updateStatus('Connection Error', 'Using intelligent fallback mode.', false);
+                    this.aiWorking = false;
+                    this.hidePreloader();
+                }
+            }
+
+            hidePreloader() {
+                setTimeout(() => {
+                    const preloader = document.getElementById('preloader');
+                    if (preloader) {
+                        preloader.classList.add('hidden');
+                        setTimeout(() => {
+                            preloader.style.display = 'none';
+                        }, 500);
+                    }
+                }, 500);
+            }
+
+            updateStatus(title, message, success) {
+                const statusEl = document.getElementById('statusMessage');
+                if (statusEl) {
+                    statusEl.innerHTML = `<strong>${success ? '✅' : '⚠️'} ${title}</strong>${message}`;
+                    statusEl.style.background = success ? '#dcfce7' : '#fef3c7';
+                    statusEl.style.color = success ? '#166534' : '#92400e';
+                    statusEl.style.borderColor = success ? '#bbf7d0' : '#fde68a';
+                }
+            }
+
+            setupEventListeners() {
+                const messageInput = document.getElementById('messageInput');
+                const sendButton = document.getElementById('sendButton');
+
+                sendButton.addEventListener('click', () => this.sendMessage());
+                messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+            }
+
+            async sendMessage() {
+                const messageInput = document.getElementById('messageInput');
+                const message = messageInput.value.trim();
+                
+                if (!message) return;
+
+                this.displayMessage(message, 'user');
+                messageInput.value = '';
+                
+                this.showTypingIndicator();
+                this.setInputState(false);
+
+                try {
+                    const response = await this.getAIResponse(message);
+                    this.hideTypingIndicator();
+                    this.displayMessage(response, 'bot');
+                } catch (error) {
+                    this.hideTypingIndicator();
+                    this.displayMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                    console.error('AI Error:', error);
+                } finally {
+                    this.setInputState(true);
+                }
+            }
+
+            async getAIResponse(message) {
+                // Add to conversation history
+                this.conversationHistory.push({
+                    role: 'user',
+                    content: message
+                });
+
+                // Keep last 6 messages
+                if (this.conversationHistory.length > 6) {
+                    this.conversationHistory = this.conversationHistory.slice(-6);
+                }
+
+                // Try Groq AI first
+                if (this.aiWorking) {
+                    try {
+                        console.log('Calling Groq AI...');
+                        
+                        const messages = [
+                            {
+                                role: 'system',
+                                content: 'You are Ling.ai, a helpful AI assistant for PandaFun and LING-Launch. PandaFun ($LING) is a next-generation meme coin ecosystem with 100,000 max supply. Contract Address: DaUq6WNeLkwjdnWFk3xC6NVXpTXfLotVnUCd4qL9Ling. LING-Launch helps users create SPL tokens (ending with "LING") with low fees (0.0001-0.001 SOL). Developers earn 30% of fees, 70% goes to liquidity. Platform fees continuously buy and burn $LING tokens for deflationary mechanics. Stake $LING for weekly rewards. Trade on Jupiter DEX. Website: linglaunch.com, Twitter: x.com/LingDotFun, Telegram: t.me/linglaunch. Be conversational, helpful, enthusiastic, and use panda emojis 🐼 when appropriate!'
+                            },
+                            ...this.conversationHistory
+                        ];
+
+                        const response = await fetch(this.groqUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${this.groqApiKey}`,
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                model: 'llama-3.1-8b-instant',
+                                messages: messages,
+                                max_tokens: 200,
+                                temperature: 0.7
+                            })
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            const aiMessage = data.choices[0].message.content;
+                            
+                            // Add AI response to history
+                            this.conversationHistory.push({
+                                role: 'assistant',
+                                content: aiMessage
+                            });
+                            
+                            console.log('Groq AI response received');
+                            return aiMessage;
+                        } else {
+                            console.error('Groq API failed with status:', response.status);
+                        }
+                    } catch (error) {
+                        console.error('Groq AI error:', error);
+                    }
+                }
+
+                // Fallback to intelligent responses
+                console.log('Using fallback mode');
+                return this.getIntelligentFallback(message);
+            }
+
+            getIntelligentFallback(message) {
+                const msg = message.toLowerCase().trim();
+                
+                if (msg.includes('hi') || msg.includes('hello') || msg.includes('hey')) {
+                    return "Hey! 🐼 I'm Ling.ai. How can I help you with PandaFun, LING-Launch, or anything else today?";
+                }
+                
+                if (msg.includes('ca') || msg.includes('contract') || msg.includes('address')) {
+                    return "🐼 PandaFun $LING Contract Address:\nDaUq6WNeLkwjdnWFk3xC6NVXpTXfLotVnUCd4qL9Ling\n\nYou can trade $LING on Jupiter and other Solana DEXs!";
+                }
+                
+                if (msg.includes('tokenomics') || msg.includes('supply') || msg.includes('token economics')) {
+                    return "🐼 $LING Tokenomics:\n• Max Supply: 100,000 LING\n• Platform: LING-Launch Ecosystem\n• Burn Mechanism: Continuous burns from platform fees\n• Tokens launched via LING-Launch end with 'LING'\n• Deflationary model for long-term value!";
+                }
+                
+                if (msg.includes('earn') || msg.includes('reward') || msg.includes('stake')) {
+                    return "💰 Earning with PandaFun:\n• Launch tokens = Developers earn 30% of fees\n• 70% goes to liquidity pools for sustainability\n• Stake $LING for weekly prize pool access\n• Fee burns create deflationary pressure!";
+                }
+                
+                if (msg.includes('buy') || msg.includes('get') || msg.includes('purchase') || msg.includes('swap')) {
+                    return "🎋 Get $LING in 3 Easy Steps:\n1. Connect your Solana wallet (Phantom/Solflare)\n2. Select tokens to swap on Jupiter\n3. Confirm and get your PandaFun coins!\n\nPowered by Jupiter Aggregator for best rates!";
+                }
+                
+                if (msg.includes('linglaunch') || msg.includes('ling launch') || msg.includes('launch')) {
+                    return "🚀 LING-Launch Features:\n• Launch SPL tokens in minutes\n• Ultra-low fees (0.0001-0.001 SOL)\n• All tokens end with 'LING'\n• 30% fees to devs, 70% to liquidity\n• Continuous $LING token burns\nVisit linglaunch.com!";
+                }
+                
+                if (msg.includes('token') && (msg.includes('create') || msg.includes('make'))) {
+                    return "Creating tokens on LING-Launch: 1. Connect Solana wallet, 2. Fill token details (name, symbol, supply), 3. Add project info, 4. Launch! Minimal fees, maximum efficiency. Your token will end with 'LING'!";
+                }
+                
+                if (msg.includes('wallet') || msg.includes('phantom') || msg.includes('solflare')) {
+                    return "💼 We support Phantom and Solflare wallets! Just connect and have ~0.0001-0.001 SOL for transaction fees. Trade $LING on Jupiter DEX!";
+                }
+                
+                if (msg.includes('fee') || msg.includes('cost') || msg.includes('price')) {
+                    return "💎 LING-Launch fees are incredibly low - just 0.0001-0.001 SOL per transaction! Plus, platform fees continuously buy and burn $LING tokens for deflationary mechanics.";
+                }
+                
+                if (msg.includes('community') || msg.includes('social') || msg.includes('twitter') || msg.includes('telegram')) {
+                    return "🐼 Join the PandaFun Community:\n• Twitter: x.com/LingDotFun\n• Telegram: t.me/linglaunch\n• Website: linglaunch.com\n\nBe part of the next-gen meme coin revolution!";
+                }
+                
+                if (msg.includes('solana') || msg.includes('sol')) {
+                    return "Solana is perfect for token launches - fast transactions, low fees, and amazing DeFi ecosystem. That's why PandaFun and LING-Launch are built on Solana! 🚀";
+                }
+                
+                if (msg.includes('pandafun') || msg.includes('panda fun')) {
+                    return "🐼🎋✨ PandaFun ($LING) - Next-generation meme coin ecosystem!\n• Built on LING-Launch platform\n• Deflationary tokenomics\n• Weekly staking rewards\n• 100,000 max supply\n• Community-driven revolution!";
+                }
+                
+                return "That's interesting! I can help with PandaFun ($LING), LING-Launch questions, contract address, tokenomics, or just chat. What would you like to know? 🐼";
+            }
+
+            displayMessage(message, type) {
+                const chatMessages = document.getElementById('chatMessages');
+                const messageElement = document.createElement('div');
+                messageElement.className = `message ${type}-message`;
+                messageElement.textContent = message;
+                
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            showTypingIndicator() {
+                const chatMessages = document.getElementById('chatMessages');
+                const typingIndicator = document.createElement('div');
+                typingIndicator.className = 'typing-indicator';
+                typingIndicator.id = 'typingIndicator';
+                typingIndicator.innerHTML = `
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                `;
+                
+                chatMessages.appendChild(typingIndicator);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            hideTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+
+            setInputState(enabled) {
+                const messageInput = document.getElementById('messageInput');
+                const sendButton = document.getElementById('sendButton');
+                
+                messageInput.disabled = !enabled;
+                sendButton.disabled = !enabled;
+                
+                if (enabled) {
+                    messageInput.focus();
+                }
+            }
+        }
+
+        // Initialize chatbot
+        document.addEventListener('DOMContentLoaded', () => {
+            new LingAIChatbot();
+        });
+    </script>
+</body>
+</html>
