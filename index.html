@@ -142,11 +142,10 @@
             }
             
             #messageInput {
-                font-size: 16px; /* Prevents zoom on iOS */
+                font-size: 16px;
             }
         }
 
-        /* Tablet */
         @media (min-width: 769px) and (max-width: 1024px) {
             .chat-container {
                 max-width: 700px;
@@ -330,7 +329,6 @@
     </style>
 </head>
 <body>
-    <!-- Preloader -->
     <div class="preloader" id="preloader">
         <img src="logo.jpg" alt="Ling.ai Logo" class="preloader-logo" onerror="this.style.display='none'">
         <div class="preloader-text">Ling.ai</div>
@@ -464,10 +462,10 @@
                 try {
                     const response = await this.getAIResponse(message);
                     this.hideTypingIndicator();
-                    this.displayMessage(response, 'bot');
+                    await this.displayMessage(response, 'bot');
                 } catch (error) {
                     this.hideTypingIndicator();
-                    this.displayMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                    await this.displayMessage('Sorry, I encountered an error. Please try again.', 'bot');
                     console.error('AI Error:', error);
                 } finally {
                     this.setInputState(true);
@@ -475,18 +473,15 @@
             }
 
             async getAIResponse(message) {
-                // Add to conversation history
                 this.conversationHistory.push({
                     role: 'user',
                     content: message
                 });
 
-                // Keep last 6 messages
                 if (this.conversationHistory.length > 6) {
                     this.conversationHistory = this.conversationHistory.slice(-6);
                 }
 
-                // Try Groq AI first
                 if (this.aiWorking) {
                     try {
                         console.log('Calling Groq AI...');
@@ -494,7 +489,7 @@
                         const messages = [
                             {
                                 role: 'system',
-                                content: 'You are Ling.ai, a helpful AI assistant for PandaFun and LING-Launch. PandaFun ($LING) is a next-generation meme coin ecosystem with 100,000 max supply. Contract Address: DaUq6WNeLkwjdnWFk3xC6NVXpTXfLotVnUCd4qL9Ling. LING-Launch helps users create SPL tokens (ending with "LING") with low fees (0.0001-0.001 SOL). Developers earn 30% of fees, 70% goes to liquidity. Platform fees continuously buy and burn $LING tokens for deflationary mechanics. Stake $LING for weekly rewards. Trade on Jupiter DEX. Website: linglaunch.com, Twitter: x.com/LingDotFun, Telegram: t.me/linglaunch. Be conversational, helpful, enthusiastic, and use panda emojis 🐼 when appropriate!'
+                                content: 'You are Ling.ai, a helpful AI assistant for PandaFun and LING-Launch. PandaFun ($LING) is a next-generation meme coin ecosystem with 100,000 max supply. Contract Address: DaUq6WNeLkwjdnWFk3xC6NVXpTXfLotVnUCd4qL9Ling. LING-Launch helps users create SPL tokens (ending with "LING") with low fees (0.0001-0.001 SOL). Developers earn 30% of fees, 70% goes to liquidity. Platform fees continuously buy and burn $LING tokens for deflationary mechanics. Stake $LING for weekly rewards. Trade on Jupiter DEX. Website: linglaunch.com, Twitter: x.com/LingDotFun, Telegram: t.me/linglaunch. Be conversational, helpful, enthusiastic, provide detailed explanations, and use panda emojis 🐼 when appropriate!'
                             },
                             ...this.conversationHistory
                         ];
@@ -508,8 +503,8 @@
                             body: JSON.stringify({
                                 model: 'llama-3.1-8b-instant',
                                 messages: messages,
-                                max_tokens: 200,
-                                temperature: 0.7
+                                max_tokens: 500,
+                                temperature: 0.8
                             })
                         });
 
@@ -517,7 +512,6 @@
                             const data = await response.json();
                             const aiMessage = data.choices[0].message.content;
                             
-                            // Add AI response to history
                             this.conversationHistory.push({
                                 role: 'assistant',
                                 content: aiMessage
@@ -533,7 +527,6 @@
                     }
                 }
 
-                // Fallback to intelligent responses
                 console.log('Using fallback mode');
                 return this.getIntelligentFallback(message);
             }
@@ -592,14 +585,37 @@
                 return "That's interesting! I can help with PandaFun ($LING), LING-Launch questions, contract address, tokenomics, or just chat. What would you like to know? 🐼";
             }
 
-            displayMessage(message, type) {
+            async displayMessage(message, type) {
                 const chatMessages = document.getElementById('chatMessages');
                 const messageElement = document.createElement('div');
                 messageElement.className = `message ${type}-message`;
-                messageElement.textContent = message;
                 
                 chatMessages.appendChild(messageElement);
+                
+                if (type === 'bot') {
+                    await this.typeMessage(messageElement, message);
+                } else {
+                    messageElement.textContent = message;
+                }
+                
                 chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            async typeMessage(element, message) {
+                const words = message.split(' ');
+                
+                for (let i = 0; i < words.length; i++) {
+                    element.textContent += (i > 0 ? ' ' : '') + words[i];
+                    
+                    const chatMessages = document.getElementById('chatMessages');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    
+                    await this.sleep(50);
+                }
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
             }
 
             showTypingIndicator() {
@@ -639,7 +655,6 @@
             }
         }
 
-        // Initialize chatbot
         document.addEventListener('DOMContentLoaded', () => {
             new LingAIChatbot();
         });
